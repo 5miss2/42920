@@ -1,0 +1,436 @@
+{% extends 'base.html' %}
+
+{% block title %}离店结算 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('bookings') }}">预约管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking_detail', booking_id=booking.id) }}">预约 #{{ booking.id }}</a></li>
+                <li class="breadcrumb-item active">离店结算</li>
+            </ol>
+        </nav>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-sign-out-alt me-2"></i>离店结算 - 预约 #{{ booking.id }}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" id="checkOutForm">
+                            <div class="mb-4">
+                                <h6 class="text-muted mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>寄养基本信息
+                                </h6>
+                                <div class="bg-light p-3 rounded">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <small class="text-muted">寄养点位</small>
+                                            <p class="fw-bold mb-0">{{ booking.location.name }}</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small class="text-muted">宠物</small>
+                                            <p class="fw-bold mb-0">{{ booking.pet.name }} ({{ booking.pet.species }})</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small class="text-muted">寄养天数</small>
+                                            <p class="fw-bold mb-0">
+                                                {% if booking.actual_check_in and booking.actual_check_out %}
+                                                {{ ((booking.actual_check_out - booking.actual_check_in).days + 1) }} 天
+                                                {% elif booking.actual_check_in %}
+                                                {{ ((datetime.now().date() - booking.actual_check_in.date()).days + 1) }} 天（预计）
+                                                {% else %}
+                                                {{ ((booking.check_out - booking.check_in).days) }} 天
+                                                {% endif %}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-muted mb-3">
+                                    <i class="fas fa-calculator me-2"></i>费用明细
+                                </h6>
+                                <div class="bg-light p-3 rounded">
+                                    <table class="table table-borderless mb-0">
+                                        <tbody>
+                                            <tr>
+                                                <td class="text-muted">基础寄养费用</td>
+                                                <td class="text-end">
+                                                    <span id="baseDays">
+                                                        {% if booking.actual_check_in %}
+                                                        {{ ((datetime.now().date() - booking.actual_check_in.date()).days + 1) }}
+                                                        {% else %}
+                                                        {{ ((booking.check_out - booking.check_in).days) }}
+                                                        {% endif %}
+                                                    </span> 天 × ¥{{ booking.location.price_per_day }}
+                                                </td>
+                                                <td class="text-end fw-bold" id="baseFee">
+                                                    ¥{{ booking.total_amount }}
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td class="text-muted">服务类型</td>
+                                                <td class="text-end">
+                                                    {% if booking.service_type == 'premium' %}
+                                                    尊享服务 (+50%)
+                                                    {% else %}
+                                                    标准服务
+                                                    {% endif %}
+                                                </td>
+                                                <td class="text-end">
+                                                    {% if booking.service_type == 'premium' %}
+                                                    +¥{{ (booking.total_amount / 3)|round(2) }}
+                                                    {% else %}
+                                                    -
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            <tr class="border-top">
+                                                <td class="fw-bold">当前费用合计</td>
+                                                <td class="text-end"></td>
+                                                <td class="text-end text-primary fw-bold display-6" id="currentTotal">
+                                                    ¥{{ booking.total_amount }}
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-success mb-3">
+                                    <i class="fas fa-heartbeat me-2"></i>一、离店健康检查
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="mb-3">
+                                        <label class="form-label">离店时健康状态 <span class="text-danger">*</span></label>
+                                        <select class="form-select" name="health_status" required>
+                                            <option value="normal">正常（与入住时一致）</option>
+                                            <option value="improved">有所改善</option>
+                                            <option value="slight_issue">轻微问题（请备注）</option>
+                                            <option value="needs_attention">需要关注（请备注）</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">健康检查备注 <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" name="health_notes" rows="3" required placeholder="请详细描述宠物离店时的健康状况，包括精神状态、食欲、皮肤毛发等..."></textarea>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">精神状态</label>
+                                            <select class="form-select" name="mental_status_out">
+                                                <option value="normal">正常</option>
+                                                <option value="active">活泼</option>
+                                                <option value="lethargic">萎靡</option>
+                                                <option value="anxious">焦虑</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">食欲情况</label>
+                                            <select class="form-select" name="appetite_out">
+                                                <option value="normal">正常</option>
+                                                <option value="good">良好</option>
+                                                <option value="poor">较差</option>
+                                                <option value="refuse">拒食</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">体重变化</label>
+                                            <select class="form-select" name="weight_change">
+                                                <option value="no_change">无明显变化</option>
+                                                <option value="gained">略有增加</option>
+                                                <option value="lost">略有减少</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">寄养期间特殊情况记录</label>
+                                        <textarea class="form-control" name="special_cases" rows="2" placeholder="寄养期间如遇特殊情况（如生病、受伤等），请在此记录..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-success mb-3">
+                                    <i class="fas fa-box me-2"></i>二、物品归还确认
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    {% if booking.check_in_record and booking.check_in_record.items_list %}
+                                    <div class="alert alert-info mb-3">
+                                        <h6 class="alert-heading"><i class="fas fa-clipboard-list me-2"></i>入住时物品清单</h6>
+                                        <p class="mb-0">{{ booking.check_in_record.items_list }}</p>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="itemsReturned" name="items_returned" checked>
+                                        <label class="form-check-label" for="itemsReturned">
+                                            <strong>所有物品已完整归还主人</strong>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">物品归还备注</label>
+                                        <textarea class="form-control" name="items_notes" rows="3" placeholder="如物品有遗失、损坏或其他情况，请在此说明..."></textarea>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="returnedFood" name="returned_food">
+                                                <label class="form-check-label" for="returnedFood">剩余食物已归还</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="returnedMedicine" name="returned_medicine">
+                                                <label class="form-check-label" for="returnedMedicine">剩余药物已归还</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="returnedBed" name="returned_bed">
+                                                <label class="form-check-label" for="returnedBed">窝/垫子已归还</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="returnedToys" name="returned_toys">
+                                                <label class="form-check-label" for="returnedToys">玩具已归还</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-success mb-3">
+                                    <i class="fas fa-yen-sign me-2"></i>三、额外费用结算
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="mb-3">
+                                        <label class="form-label">额外费用金额（元）</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">¥</span>
+                                            <input type="number" class="form-control" name="additional_charges" id="additionalCharges" value="0.00" min="0" step="0.01">
+                                        </div>
+                                        <div class="form-text">如：超时费用、额外服务、医疗费用等。</div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">额外费用说明</label>
+                                        <textarea class="form-control" name="additional_charges_notes" rows="2" placeholder="请详细说明额外费用的产生原因..."></textarea>
+                                    </div>
+                                    
+                                    <div class="alert alert-info">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold">最终应付金额：</span>
+                                            <span class="text-primary fw-bold display-6" id="finalAmount">¥{{ booking.total_amount }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-success mb-3">
+                                    <i class="fas fa-clock me-2"></i>四、离店时间
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">实际离店时间</label>
+                                            <input type="datetime-local" class="form-control" name="check_out_time" id="checkOutTime">
+                                            <div class="form-text">如不修改，将使用当前时间。</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-success mb-3">
+                                    <i class="fas fa-signature me-2"></i>五、确认与签名
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="ownerPresentOut" name="owner_present" checked>
+                                            <label class="form-check-label" for="ownerPresentOut">
+                                                主人亲自到场接领宠物
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="ownerSignatureOut" name="owner_signature" required>
+                                            <label class="form-check-label" for="ownerSignatureOut">
+                                                <strong>主人已确认离店信息无误，确认接领宠物</strong>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">管理员备注</label>
+                                        <textarea class="form-control" name="notes" rows="2" placeholder="其他需要记录的信息..."></textarea>
+                                    </div>
+                                    
+                                    <div class="alert alert-warning">
+                                        <h6 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>离店须知</h6>
+                                        <ul class="mb-0 small">
+                                            <li>请主人仔细核对宠物和物品</li>
+                                            <li>确认宠物健康状况无异常</li>
+                                            <li>如有额外费用，请现场结清</li>
+                                            <li>欢迎再次光临！</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('booking_detail', booking_id=booking.id) }}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>取消
+                                </a>
+                                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#confirmModalOut">
+                                    <i class="fas fa-clipboard-check me-2"></i>预览确认
+                                </button>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-check-circle me-2"></i>确认离店
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card shadow sticky-top" style="top: 20px;">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">
+                            <i class="fas fa-info-circle text-success me-2"></i>操作提示
+                        </h5>
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading"><i class="fas fa-lightbulb me-2"></i>离店结算流程</h6>
+                            <ol class="mb-0 small">
+                                <li>核对宠物健康状况</li>
+                                <li>确认物品归还情况</li>
+                                <li>计算并确认费用</li>
+                                <li>如有额外费用，与主人确认</li>
+                                <li>请主人确认并签署</li>
+                                <li>点击"确认离店"完成结算</li>
+                            </ol>
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>注意事项</h6>
+                            <ul class="mb-0 small">
+                                <li>健康检查是必填项，请详细填写</li>
+                                <li>请与主人当面核对所有物品</li>
+                                <li>额外费用需获得主人确认</li>
+                                <li>确认离店前请再次核对所有信息</li>
+                            </ul>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('booking_detail', booking_id=booking.id) }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>返回预约详情
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal fade" id="confirmModalOut" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">离店结算确认</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info">
+                            <p class="mb-0">请仔细核对以下信息，确认无误后点击"确认离店"。</p>
+                        </div>
+                        <div id="previewContentOut" class="border p-3 rounded bg-light">
+                            <p class="text-center text-muted">填写表单后点击"预览确认"查看汇总信息</p>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">返回修改</button>
+                        <button type="button" class="btn btn-success" onclick="document.getElementById('checkOutForm').submit();">
+                            <i class="fas fa-check-circle me-2"></i>确认离店
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const now = new Date();
+const localDateTime = now.toISOString().slice(0, 16);
+document.getElementById('checkOutTime').value = localDateTime;
+
+const baseAmount = {{ booking.total_amount }};
+
+document.getElementById('additionalCharges').addEventListener('input', function() {
+    const additional = parseFloat(this.value) || 0;
+    const final = baseAmount + additional;
+    document.getElementById('finalAmount').textContent = '¥' + final.toFixed(2);
+});
+
+document.querySelector('[data-bs-target="#confirmModalOut"]').addEventListener('click', function() {
+    const form = document.getElementById('checkOutForm');
+    const previewContent = document.getElementById('previewContentOut');
+    
+    let html = '<div class="row">';
+    html += '<div class="col-md-6"><h6>宠物信息</h6>';
+    html += '<p class="mb-1"><strong>名称:</strong> {{ booking.pet.name }}</p>';
+    html += '<p class="mb-1"><strong>类型:</strong> {{ booking.pet.species }}</p>';
+    html += '</div>';
+    
+    html += '<div class="col-md-6"><h6>费用信息</h6>';
+    const additional = parseFloat(document.getElementById('additionalCharges').value) || 0;
+    const final = baseAmount + additional;
+    html += '<p class="mb-1"><strong>基础费用:</strong> ¥' + baseAmount.toFixed(2) + '</p>';
+    html += '<p class="mb-1"><strong>额外费用:</strong> ¥' + additional.toFixed(2) + '</p>';
+    html += '<p class="mb-0 fw-bold text-primary"><strong>最终金额:</strong> ¥' + final.toFixed(2) + '</p>';
+    html += '</div></div>';
+    
+    html += '<hr><h6>健康状态</h6>';
+    const healthStatus = form.querySelector('[name="health_status"]').value;
+    html += '<p class="mb-1"><strong>健康状态:</strong> ' + healthStatus.replace('_', ' ') + '</p>';
+    
+    html += '<hr><h6>物品归还</h6>';
+    const itemsReturned = form.querySelector('[name="items_returned"]').checked;
+    html += '<p class="mb-0"><strong>物品已归还:</strong> ' + (itemsReturned ? '是' : '否') + '</p>';
+    
+    html += '<hr><h6>确认签名</h6>';
+    const signature = form.querySelector('[name="owner_signature"]').checked;
+    html += '<p class="mb-0"><strong>主人已确认:</strong> ' + (signature ? '是' : '否') + '</p>';
+    
+    previewContent.innerHTML = html;
+});
+</script>
+{% endblock %}

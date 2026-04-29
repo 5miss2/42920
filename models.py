@@ -94,3 +94,71 @@ class Review(db.Model):
     
     def __repr__(self):
         return f'<Review {self.rating} stars>'
+
+class CheckInRecord(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    booking_id = db.Column(db.Integer, db.ForeignKey('booking.id'), nullable=False)
+    admin_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    health_check_normal = db.Column(db.Boolean, default=True)
+    health_check_notes = db.Column(db.Text)
+    
+    items_list = db.Column(db.Text)
+    
+    special_needs_confirmed = db.Column(db.Boolean, default=False)
+    special_needs_notes = db.Column(db.Text)
+    
+    owner_present = db.Column(db.Boolean, default=True)
+    owner_signature = db.Column(db.Boolean, default=False)
+    
+    check_in_time = db.Column(db.DateTime, default=datetime.utcnow)
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    booking = db.relationship('Booking', backref=db.backref('check_in_record', uselist=False))
+    admin = db.relationship('User', backref='check_in_records')
+    
+    def __repr__(self):
+        return f'<CheckInRecord {self.id}>'
+
+class CheckOutRecord(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    booking_id = db.Column(db.Integer, db.ForeignKey('booking.id'), nullable=False)
+    admin_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    health_status = db.Column(db.String(100), default='normal')
+    health_notes = db.Column(db.Text)
+    
+    items_returned = db.Column(db.Boolean, default=True)
+    items_notes = db.Column(db.Text)
+    
+    additional_charges = db.Column(db.Float, default=0.0)
+    additional_charges_notes = db.Column(db.Text)
+    
+    owner_present = db.Column(db.Boolean, default=True)
+    owner_signature = db.Column(db.Boolean, default=False)
+    
+    check_out_time = db.Column(db.DateTime, default=datetime.utcnow)
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    booking = db.relationship('Booking', backref=db.backref('check_out_record', uselist=False))
+    admin = db.relationship('User', backref='check_out_records')
+    
+    def __repr__(self):
+        return f'<CheckOutRecord {self.id}>'
+
+class OperationLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    booking_id = db.Column(db.Integer, db.ForeignKey('booking.id'))
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    action = db.Column(db.String(100), nullable=False)
+    details = db.Column(db.Text)
+    ip_address = db.Column(db.String(50))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    booking = db.relationship('Booking', backref='operation_logs')
+    user = db.relationship('User', backref='operation_logs')
+    
+    def __repr__(self):
+        return f'<OperationLog {self.action}>'

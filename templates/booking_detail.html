@@ -186,6 +186,303 @@
                 </div>
                 {% endif %}
                 
+                {% if booking.check_in_record %}
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-sign-in-alt me-2"></i>入住登记记录
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <small class="text-muted">登记时间</small>
+                                <p class="fw-bold mb-0">{{ booking.check_in_record.check_in_time|datetimeformat }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">登记人</small>
+                                <p class="fw-bold mb-0">{{ booking.check_in_record.admin.username }}</p>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-heartbeat me-2"></i>健康检查
+                        </h6>
+                        <div class="bg-light p-3 rounded mb-3">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">健康状况</small>
+                                    <p class="mb-0">
+                                        {% if booking.check_in_record.health_check_normal %}
+                                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>正常</span>
+                                        {% else %}
+                                        <span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>需关注</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% if booking.check_in_record.health_check_notes %}
+                            <div class="mt-2">
+                                <small class="text-muted">检查备注</small>
+                                <p class="mb-0">{{ booking.check_in_record.health_check_notes }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        {% if booking.check_in_record.items_list %}
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-box me-2"></i>物品交接
+                        </h6>
+                        <div class="bg-light p-3 rounded mb-3">
+                            <p class="mb-0">{{ booking.check_in_record.items_list }}</p>
+                        </div>
+                        {% endif %}
+                        
+                        {% if booking.check_in_record.special_needs_confirmed or booking.check_in_record.special_needs_notes %}
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-clipboard-check me-2"></i>特殊需求
+                        </h6>
+                        <div class="bg-light p-3 rounded mb-3">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">已确认</small>
+                                    <p class="mb-0">
+                                        {% if booking.check_in_record.special_needs_confirmed %}
+                                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>是</span>
+                                        {% else %}
+                                        <span class="text-secondary"><i class="fas fa-times-circle me-1"></i>否</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% if booking.check_in_record.special_needs_notes %}
+                            <div class="mt-2">
+                                <small class="text-muted">补充说明</small>
+                                <p class="mb-0">{{ booking.check_in_record.special_needs_notes }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-signature me-2"></i>确认信息
+                        </h6>
+                        <div class="bg-light p-3 rounded">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">主人在场</small>
+                                    <p class="mb-0">
+                                        {% if booking.check_in_record.owner_present %}
+                                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>是</span>
+                                        {% else %}
+                                        <span class="text-secondary"><i class="fas fa-times-circle me-1"></i>否</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">已签署协议</small>
+                                    <p class="mb-0">
+                                        {% if booking.check_in_record.owner_signature %}
+                                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>是</span>
+                                        {% else %}
+                                        <span class="text-danger"><i class="fas fa-times-circle me-1"></i>否</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% if booking.check_in_record.notes %}
+                            <div class="mt-2">
+                                <small class="text-muted">管理员备注</small>
+                                <p class="mb-0">{{ booking.check_in_record.notes }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if booking.check_out_record %}
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-sign-out-alt me-2"></i>离店结算记录
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <small class="text-muted">结算时间</small>
+                                <p class="fw-bold mb-0">{{ booking.check_out_record.check_out_time|datetimeformat }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">结算人</small>
+                                <p class="fw-bold mb-0">{{ booking.check_out_record.admin.username }}</p>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-heartbeat me-2"></i>离店健康检查
+                        </h6>
+                        <div class="bg-light p-3 rounded mb-3">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">健康状态</small>
+                                    <p class="mb-0">
+                                        {% set health_status_labels = {
+                                            'normal': '正常（与入住时一致）',
+                                            'improved': '有所改善',
+                                            'slight_issue': '轻微问题',
+                                            'needs_attention': '需要关注'
+                                        } %}
+                                        <span class="
+                                            {% if booking.check_out_record.health_status == 'normal' or booking.check_out_record.health_status == 'improved' %}
+                                            text-success
+                                            {% else %}
+                                            text-warning
+                                            {% endif %}
+                                        ">
+                                            {{ health_status_labels.get(booking.check_out_record.health_status, booking.check_out_record.health_status) }}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                            {% if booking.check_out_record.health_notes %}
+                            <div class="mt-2">
+                                <small class="text-muted">检查备注</small>
+                                <p class="mb-0">{{ booking.check_out_record.health_notes }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-box me-2"></i>物品归还
+                        </h6>
+                        <div class="bg-light p-3 rounded mb-3">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">物品归还</small>
+                                    <p class="mb-0">
+                                        {% if booking.check_out_record.items_returned %}
+                                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>已完整归还</span>
+                                        {% else %}
+                                        <span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i>有异常</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% if booking.check_out_record.items_notes %}
+                            <div class="mt-2">
+                                <small class="text-muted">归还备注</small>
+                                <p class="mb-0">{{ booking.check_out_record.items_notes }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        {% if booking.check_out_record.additional_charges > 0 %}
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-yen-sign me-2"></i>额外费用
+                        </h6>
+                        <div class="bg-light p-3 rounded mb-3">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">额外费用金额</small>
+                                    <p class="text-primary fw-bold mb-0">¥{{ booking.check_out_record.additional_charges }}</p>
+                                </div>
+                            </div>
+                            {% if booking.check_out_record.additional_charges_notes %}
+                            <div class="mt-2">
+                                <small class="text-muted">费用说明</small>
+                                <p class="mb-0">{{ booking.check_out_record.additional_charges_notes }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        <h6 class="text-muted mb-2">
+                            <i class="fas fa-signature me-2"></i>确认信息
+                        </h6>
+                        <div class="bg-light p-3 rounded">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">主人在场</small>
+                                    <p class="mb-0">
+                                        {% if booking.check_out_record.owner_present %}
+                                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>是</span>
+                                        {% else %}
+                                        <span class="text-secondary"><i class="fas fa-times-circle me-1"></i>否</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">已确认接领</small>
+                                    <p class="mb-0">
+                                        {% if booking.check_out_record.owner_signature %}
+                                        <span class="text-success"><i class="fas fa-check-circle me-1"></i>是</span>
+                                        {% else %}
+                                        <span class="text-danger"><i class="fas fa-times-circle me-1"></i>否</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% if booking.check_out_record.notes %}
+                            <div class="mt-2">
+                                <small class="text-muted">管理员备注</small>
+                                <p class="mb-0">{{ booking.check_out_record.notes }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if booking.operation_logs and booking.operation_logs.count() > 0 %}
+                <div class="card shadow mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-history text-primary me-2"></i>操作日志
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>操作人</th>
+                                        <th>操作</th>
+                                        <th>详情</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for log in booking.operation_logs|sort(attribute='created_at', reverse=True) %}
+                                    <tr>
+                                        <td>{{ log.created_at|datetimeformat }}</td>
+                                        <td>{{ log.user.username }}</td>
+                                        <td>
+                                            {% set action_labels = {
+                                                'check_in': '入住登记',
+                                                'check_out': '离店结算',
+                                                'payment': '支付',
+                                                'cancel': '取消预约'
+                                            } %}
+                                            <span class="badge bg-secondary">
+                                                {{ action_labels.get(log.action, log.action) }}
+                                            </span>
+                                        </td>
+                                        <td>{{ log.details or '-' }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
                 {% if booking.review %}
                 <div class="card shadow">
                     <div class="card-header">
@@ -242,17 +539,13 @@
                             
                             {% if current_user.role == 'admin' %}
                                 {% if booking.status == 'confirmed' %}
-                                <form action="{{ url_for('check_in', booking_id=booking.id) }}" method="POST">
-                                    <button type="submit" class="btn btn-info w-100">
-                                        <i class="fas fa-sign-in-alt me-2"></i>入住登记
-                                    </button>
-                                </form>
+                                <a href="{{ url_for('check_in', booking_id=booking.id) }}" class="btn btn-info w-100">
+                                    <i class="fas fa-sign-in-alt me-2"></i>入住登记
+                                </a>
                                 {% elif booking.status == 'checked_in' %}
-                                <form action="{{ url_for('check_out', booking_id=booking.id) }}" method="POST">
-                                    <button type="submit" class="btn btn-success w-100">
-                                        <i class="fas fa-sign-out-alt me-2"></i>离店结算
-                                    </button>
-                                </form>
+                                <a href="{{ url_for('check_out', booking_id=booking.id) }}" class="btn btn-success w-100">
+                                    <i class="fas fa-sign-out-alt me-2"></i>离店结算
+                                </a>
                                 {% endif %}
                             {% endif %}
                             

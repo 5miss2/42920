@@ -16,7 +16,7 @@ login_manager.login_view = 'login'
 
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-from models import User, Pet, Location, Booking, Payment, Review
+from models import User, Pet, Location, Booking, Payment, Review, CheckInRecord, CheckOutRecord, OperationLog
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -249,7 +249,18 @@ def pay_booking(booking_id):
     flash('支付成功，预约已确认', 'success')
     return redirect(url_for('booking_detail', booking_id=booking_id))
 
-@app.route('/booking/<int:booking_id>/check-in', methods=['POST'])
+def log_operation(booking_id, action, details):
+    log = OperationLog(
+        booking_id=booking_id,
+        user_id=current_user.id,
+        action=action,
+        details=details,
+        ip_address=request.remote_addr
+    )
+    db.session.add(log)
+    db.session.commit()
+
+@app.route('/booking/<int:booking_id>/check-in', methods=['GET', 'POST'])
 @login_required
 def check_in(booking_id):
     booking = Booking.query.get_or_404(booking_id)
@@ -262,14 +273,66 @@ def check_in(booking_id):
         flash('只有已确认的预约可以入住', 'danger')
         return redirect(url_for('booking_detail', booking_id=booking_id))
     
+    if request.method == 'GET':
+        return render_template('check_in.html', booking=booking, datetime=datetime)
+    
+    health_check_normal = request.form.get('health_check_normal') == 'on'
+    health_check_notes = request.form.get('health_check_notes', '')
+    items_list = request.form.get('items_list', '')
+    special_needs_confirmed = request.form.get('special_needs_confirmed') == 'on'
+    special_needs_notes = request.form.get('special_needs_notes', '')
+    owner_present = request.form.get('owner_present') == 'on'
+    owner_signature = request.form.get('owner_signature') == 'on'
+    notes = request.form.get('notes', '')
+    
+    check_in_time_str = request.form.get('check_in_time')
+    if check_in_time_str:
+        try:
+            check_in_time = datetime.strptime(check_in_time_str, '%Y-%m-%dT%H:%M')
+        except ValueError:
+            check_in_time = datetime.now()
+    else:
+        check_in_time = datetime.now()
+    
+    if not owner_signature:
+        flash('请确认主人已签署寄养协议', 'danger')
+        return render_template('check_in.html', booking=booking, datetime=datetime)
+    
+    if not health_check_notes:
+        flash('请填写健康检查备注', 'danger')
+        return render_template('check_in.html', booking=booking, datetime=datetime)
+    
+    check_in_record = CheckInRecord(
+        booking_id=booking_id,
+        admin_id=current_user.id,
+        health_check_normal=health_check_normal,
+        health_check_notes=health_check_notes,
+        items_list=items_list,
+        special_needs_confirmed=special_needs_confirmed,
+        special_needs_notes=special_needs_notes,
+        owner_present=owner_present,
+        owner_signature=owner_signature,
+        check_in_time=check_in_time,
+        notes=notes
+    )
+    
     booking.status = 'checked_in'
-    booking.actual_check_in = datetime.now()
+    booking.actual_check_in = check_in_time
+    
+    db.session.add(check_in_record)
+    
+    log_operation(
+        booking_id=booking_id,
+        action='check_in',
+        details=f'入住登记完成。健康状况: {"正常" if health_check_normal else "需关注"}, 物品交接: {"有" if items_list else "无"}'
+    )
+    
     db.session.commit()
     
-    flash('入住登记完成', 'success')
+    flash('入住登记完成！', 'success')
     return redirect(url_for('booking_detail', booking_id=booking_id))
 
-@app.route('/booking/<int:booking_id>/check-out', methods=['POST'])
+@app.route('/booking/<int:booking_id>/check-out', methods=['GET', 'POST'])
 @login_required
 def check_out(booking_id):
     booking = Booking.query.get_or_404(booking_id)
@@ -282,11 +345,68 @@ def check_out(booking_id):
         flash('只有已入住的预约可以离店', 'danger')
         return redirect(url_for('booking_detail', booking_id=booking_id))
     
+    if request.method == 'GET':
+        return render_template('check_out.html', booking=booking, datetime=datetime)
+    
+    health_status = request.form.get('health_status', 'normal')
+    health_notes = request.form.get('health_notes', '')
+    items_returned = request.form.get('items_returned') == 'on'
+    items_notes = request.form.get('items_notes', '')
+    additional_charges = float(request.form.get('additional_charges', 0))
+    additional_charges_notes = request.form.get('additional_charges_notes', '')
+    owner_present = request.form.get('owner_present') == 'on'
+    owner_signature = request.form.get('owner_signature') == 'on'
+    notes = request.form.get('notes', '')
+    
+    check_out_time_str = request.form.get('check_out_time')
+    if check_out_time_str:
+        try:
+            check_out_time = datetime.strptime(check_out_time_str, '%Y-%m-%dT%H:%M')
+        except ValueError:
+            check_out_time = datetime.now()
+    else:
+        check_out_time = datetime.now()
+    
+    if not owner_signature:
+        flash('请确认主人已确认离店信息', 'danger')
+        return render_template('check_out.html', booking=booking, datetime=datetime)
+    
+    if not health_notes:
+        flash('请填写健康检查备注', 'danger')
+        return render_template('check_out.html', booking=booking, datetime=datetime)
+    
+    check_out_record = CheckOutRecord(
+        booking_id=booking_id,
+        admin_id=current_user.id,
+        health_status=health_status,
+        health_notes=health_notes,
+        items_returned=items_returned,
+        items_notes=items_notes,
+        additional_charges=additional_charges,
+        additional_charges_notes=additional_charges_notes,
+        owner_present=owner_present,
+        owner_signature=owner_signature,
+        check_out_time=check_out_time,
+        notes=notes
+    )
+    
     booking.status = 'completed'
-    booking.actual_check_out = datetime.now()
+    booking.actual_check_out = check_out_time
+    
+    if additional_charges > 0:
+        pass
+    
+    db.session.add(check_out_record)
+    
+    log_operation(
+        booking_id=booking_id,
+        action='check_out',
+        details=f'离店结算完成。健康状态: {health_status}, 额外费用: ¥{additional_charges}'
+    )
+    
     db.session.commit()
     
-    flash('离店结算完成', 'success')
+    flash('离店结算完成！', 'success')
     return redirect(url_for('booking_detail', booking_id=booking_id))
 
 @app.route('/booking/<int:booking_id>/cancel', methods=['POST'])

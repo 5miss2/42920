@@ -1,0 +1,447 @@
+{% extends 'base.html' %}
+
+{% block title %}入住登记 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('bookings') }}">预约管理</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking_detail', booking_id=booking.id) }}">预约 #{{ booking.id }}</a></li>
+                <li class="breadcrumb-item active">入住登记</li>
+            </ol>
+        </nav>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-sign-in-alt me-2"></i>入住登记 - 预约 #{{ booking.id }}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" id="checkInForm">
+                            <div class="mb-4">
+                                <h6 class="text-muted mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>预约基本信息
+                                </h6>
+                                <div class="bg-light p-3 rounded">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <small class="text-muted">寄养点位</small>
+                                            <p class="fw-bold mb-0">{{ booking.location.name }}</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small class="text-muted">宠物</small>
+                                            <p class="fw-bold mb-0">{{ booking.pet.name }} ({{ booking.pet.species }})</p>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <small class="text-muted">预约日期</small>
+                                            <p class="fw-bold mb-0">{{ booking.check_in|datetimeformat('%Y-%m-%d') }} 至 {{ booking.check_out|datetimeformat('%Y-%m-%d') }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-muted mb-3">
+                                    <i class="fas fa-paw me-2"></i>宠物信息确认
+                                </h6>
+                                <div class="bg-light p-3 rounded">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <small class="text-muted">名称</small>
+                                            <p class="fw-bold mb-0">{{ booking.pet.name }}</p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <small class="text-muted">类型</small>
+                                            <p class="fw-bold mb-0">{{ booking.pet.species }}</p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <small class="text-muted">品种</small>
+                                            <p class="fw-bold mb-0">{{ booking.pet.breed or '-' }}</p>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <small class="text-muted">年龄</small>
+                                            <p class="fw-bold mb-0">{{ booking.pet.age or '-' }} 岁</p>
+                                        </div>
+                                    </div>
+                                    {% if booking.pet.notes %}
+                                    <div class="mt-3">
+                                        <small class="text-muted">宠物备注</small>
+                                        <p class="mb-0">{{ booking.pet.notes }}</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-heartbeat me-2"></i>一、健康检查
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="healthCheckNormal" name="health_check_normal" checked>
+                                        <label class="form-check-label" for="healthCheckNormal">
+                                            <strong>宠物健康状况正常</strong>
+                                        </label>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">健康检查备注 <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" name="health_check_notes" rows="3" required placeholder="请详细描述宠物的健康状况，包括精神状态、食欲、体温、皮肤毛发情况等..."></textarea>
+                                        <div class="form-text">如发现宠物有任何异常，请详细记录。</div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">精神状态</label>
+                                            <select class="form-select" name="mental_status">
+                                                <option value="normal">正常</option>
+                                                <option value="active">活泼</option>
+                                                <option value="lethargic">萎靡</option>
+                                                <option value="anxious">焦虑</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">食欲情况</label>
+                                            <select class="form-select" name="appetite">
+                                                <option value="normal">正常</option>
+                                                <option value="good">良好</option>
+                                                <option value="poor">较差</option>
+                                                <option value="refuse">拒食</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">体温</label>
+                                            <input type="text" class="form-control" name="temperature" placeholder="如: 38.5°C">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">皮肤毛发</label>
+                                            <select class="form-select" name="skin_condition">
+                                                <option value="normal">正常</option>
+                                                <option value="dry">干燥</option>
+                                                <option value="oily">油腻</option>
+                                                <option value="dandruff">有皮屑</option>
+                                                <option value="abnormal">异常</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">眼睛/耳朵</label>
+                                            <select class="form-select" name="eye_ear_condition">
+                                                <option value="normal">正常</option>
+                                                <option value="discharge">有分泌物</option>
+                                                <option value="redness">红肿</option>
+                                                <option value="odor">有异味</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">是否有受伤/疾病史</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="has_injury" id="injuryNo" value="no" checked>
+                                            <label class="form-check-label" for="injuryNo">无</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="has_injury" id="injuryYes" value="yes">
+                                            <label class="form-check-label" for="injuryYes">有，请在备注中说明</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-box me-2"></i>二、物品交接登记
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="mb-3">
+                                        <label class="form-label">物品清单</label>
+                                        <textarea class="form-control" name="items_list" rows="4" placeholder="请详细列出主人带来的物品，如：&#10;1. 狗粮 5kg x 1袋&#10;2. 狗窝 x 1个&#10;3. 玩具 x 3个&#10;4. 常用药物 x 1盒&#10;..."></textarea>
+                                        <div class="form-text">请详细记录每件物品的数量和状态。</div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="has_food" name="has_food">
+                                                <label class="form-check-label" for="has_food">自带食物</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="has_medicine" name="has_medicine">
+                                                <label class="form-check-label" for="has_medicine">自带药物</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="has_bed" name="has_bed">
+                                                <label class="form-check-label" for="has_bed">自带窝/垫子</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="has_toys" name="has_toys">
+                                                <label class="form-check-label" for="has_toys">自带玩具</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="has_leash" name="has_leash">
+                                                <label class="form-check-label" for="has_leash">牵引绳</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="has_documents" name="has_documents">
+                                                <label class="form-check-label" for="has_documents">证件/疫苗本</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-clipboard-check me-2"></i>三、特殊需求确认
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    {% if booking.notes %}
+                                    <div class="alert alert-info mb-3">
+                                        <h6 class="alert-heading"><i class="fas fa-info-circle me-2"></i>预约备注</h6>
+                                        <p class="mb-0">{{ booking.notes }}</p>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="specialNeedsConfirmed" name="special_needs_confirmed">
+                                        <label class="form-check-label" for="specialNeedsConfirmed">
+                                            <strong>已确认并了解宠物的特殊需求</strong>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">特殊需求补充说明</label>
+                                        <textarea class="form-control" name="special_needs_notes" rows="3" placeholder="如有其他需要注意的事项，请在此记录..."></textarea>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">喂养要求</label>
+                                            <select class="form-select" name="feeding_requirements">
+                                                <option value="normal">正常喂养</option>
+                                                <option value="special">特殊喂养（请备注）</option>
+                                                <option value="owner_food">使用主人自带食物</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">遛弯/运动需求</label>
+                                            <select class="form-select" name="exercise_requirements">
+                                                <option value="normal">正常遛弯</option>
+                                                <option value="more">需要更多运动</option>
+                                                <option value="less">减少运动</option>
+                                                <option value="none">暂不适合运动</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">药物使用说明</label>
+                                        <textarea class="form-control" name="medication_instructions" rows="2" placeholder="如需要用药，请详细说明用药时间、剂量等..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-clock me-2"></i>四、入住时间
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">实际入住时间</label>
+                                            <input type="datetime-local" class="form-control" name="check_in_time" id="checkInTime">
+                                            <div class="form-text">如不修改，将使用当前时间。</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-signature me-2"></i>五、确认与签名
+                                </h6>
+                                <div class="border p-4 rounded">
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="ownerPresent" name="owner_present" checked>
+                                            <label class="form-check-label" for="ownerPresent">
+                                                主人亲自到场办理入住
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="ownerSignature" name="owner_signature" required>
+                                            <label class="form-check-label" for="ownerSignature">
+                                                <strong>主人已确认以上信息无误，并签署寄养协议</strong>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">管理员备注</label>
+                                        <textarea class="form-control" name="notes" rows="2" placeholder="其他需要记录的信息..."></textarea>
+                                    </div>
+                                    
+                                    <div class="alert alert-warning">
+                                        <h6 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>入住须知</h6>
+                                        <ul class="mb-0 small">
+                                            <li>请确保宠物已完成必要的疫苗接种</li>
+                                            <li>寄养期间如遇紧急情况，我们将及时联系您</li>
+                                            <li>请确保提供的联系方式畅通</li>
+                                            <li>离店时请携带本人有效证件</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('booking_detail', booking_id=booking.id) }}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>取消
+                                </a>
+                                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#confirmModal">
+                                    <i class="fas fa-clipboard-check me-2"></i>预览确认
+                                </button>
+                                <button type="submit" class="btn btn-info">
+                                    <i class="fas fa-check-circle me-2"></i>确认入住
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card shadow sticky-top" style="top: 20px;">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">
+                            <i class="fas fa-info-circle text-primary me-2"></i>操作提示
+                        </h5>
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading"><i class="fas fa-lightbulb me-2"></i>入住登记流程</h6>
+                            <ol class="mb-0 small">
+                                <li>核对预约信息和宠物信息</li>
+                                <li>完成健康检查并记录</li>
+                                <li>登记主人带来的物品</li>
+                                <li>确认特殊需求和喂养要求</li>
+                                <li>请主人确认并签署协议</li>
+                                <li>点击"确认入住"完成登记</li>
+                            </ol>
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading"><i class="fas fa-exclamation-circle me-2"></i>注意事项</h6>
+                            <ul class="mb-0 small">
+                                <li>健康检查是必填项，请详细填写</li>
+                                <li>物品清单请逐项核对，避免遗漏</li>
+                                <li>特殊需求请与主人充分沟通确认</li>
+                                <li>确认入住前请再次核对所有信息</li>
+                            </ul>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('booking_detail', booking_id=booking.id) }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>返回预约详情
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal fade" id="confirmModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">入住登记确认</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info">
+                            <p class="mb-0">请仔细核对以下信息，确认无误后点击"确认入住"。</p>
+                        </div>
+                        <div id="previewContent" class="border p-3 rounded bg-light">
+                            <p class="text-center text-muted">填写表单后点击"预览确认"查看汇总信息</p>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">返回修改</button>
+                        <button type="button" class="btn btn-info" onclick="document.getElementById('checkInForm').submit();">
+                            <i class="fas fa-check-circle me-2"></i>确认入住
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const now = new Date();
+const localDateTime = now.toISOString().slice(0, 16);
+document.getElementById('checkInTime').value = localDateTime;
+
+document.querySelector('[data-bs-target="#confirmModal"]').addEventListener('click', function() {
+    const form = document.getElementById('checkInForm');
+    const previewContent = document.getElementById('previewContent');
+    
+    let html = '<div class="row">';
+    html += '<div class="col-md-6"><h6>宠物信息</h6>';
+    html += '<p class="mb-1"><strong>名称:</strong> {{ booking.pet.name }}</p>';
+    html += '<p class="mb-1"><strong>类型:</strong> {{ booking.pet.species }}</p>';
+    html += '<p class="mb-1"><strong>品种:</strong> ' + (form.querySelector('[name="pet_breed"]') ? form.querySelector('[name="pet_breed"]').value : '{{ booking.pet.breed or "-" }}') + '</p>';
+    html += '</div>';
+    
+    html += '<div class="col-md-6"><h6>健康检查</h6>';
+    const healthNormal = form.querySelector('[name="health_check_normal"]').checked;
+    html += '<p class="mb-1"><strong>健康状况:</strong> ' + (healthNormal ? '正常' : '需关注') + '</p>';
+    html += '<p class="mb-1"><strong>检查时间:</strong> ' + document.getElementById('checkInTime').value + '</p>';
+    html += '</div></div>';
+    
+    html += '<hr><h6>物品交接</h6>';
+    const itemsList = form.querySelector('[name="items_list"]').value;
+    html += '<p class="mb-0">' + (itemsList || '无特殊物品') + '</p>';
+    
+    html += '<hr><h6>特殊需求确认</h6>';
+    const needsConfirmed = form.querySelector('[name="special_needs_confirmed"]').checked;
+    html += '<p class="mb-0"><strong>已确认特殊需求:</strong> ' + (needsConfirmed ? '是' : '否') + '</p>';
+    
+    html += '<hr><h6>确认签名</h6>';
+    const signature = form.querySelector('[name="owner_signature"]').checked;
+    html += '<p class="mb-0"><strong>主人已确认并签署协议:</strong> ' + (signature ? '是' : '否') + '</p>';
+    
+    previewContent.innerHTML = html;
+});
+</script>
+{% endblock %}
