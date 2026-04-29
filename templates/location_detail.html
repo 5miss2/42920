@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ location.name }} - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('locations') }}">寄养点位</a></li>
+                <li class="breadcrumb-item active">{{ location.name }}</li>
+            </ol>
+        </nav>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-body p-5">
+                        <div class="d-flex justify-content-between align-items-start mb-4">
+                            <div>
+                                <h2 class="card-title mb-2">{{ location.name }}</h2>
+                                <p class="text-muted mb-0">
+                                    <i class="fas fa-location-arrow me-1"></i>{{ location.address }}
+                                </p>
+                            </div>
+                            {% if location.available %}
+                            <span class="badge bg-success fs-6">可预约</span>
+                            {% else %}
+                            <span class="badge bg-secondary fs-6">暂不可用</span>
+                            {% endif %}
+                        </div>
+                        
+                        <hr>
+                        
+                        <h5 class="mb-3">
+                            <i class="fas fa-info-circle text-primary me-2"></i>点位介绍
+                        </h5>
+                        <p class="card-text">{{ location.description }}</p>
+                        
+                        <div class="row mt-4">
+                            <div class="col-md-4 mb-3">
+                                <div class="bg-light p-3 rounded text-center">
+                                    <div class="text-primary fw-bold display-6">{{ location.price_per_day }}</div>
+                                    <div class="text-muted small">元/天</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="bg-light p-3 rounded text-center">
+                                    <div class="text-primary fw-bold display-6">{{ location.capacity }}</div>
+                                    <div class="text-muted small">最大容量</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="bg-light p-3 rounded text-center">
+                                    <div class="text-primary fw-bold display-6">
+                                        {% if reviews %}
+                                        {{ "%.1f"|format(reviews|map(attribute='rating')|sum / reviews|length) }}
+                                        {% else %}
+                                        --
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-muted small">平均评分</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 d-grid gap-2 d-md-flex justify-content-md-center">
+                            {% if location.available and current_user.is_authenticated %}
+                            <a href="{{ url_for('create_booking', location_id=location.id) }}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-calendar-plus me-2"></i>立即预约
+                            </a>
+                            {% elif location.available and not current_user.is_authenticated %}
+                            <a href="{{ url_for('login', next=url_for('create_booking', location_id=location.id)) }}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-sign-in-alt me-2"></i>登录后预约
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card shadow">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-comments text-primary me-2"></i>用户评价 ({{ reviews|length }})
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% for review in reviews %}
+                        <div class="mb-4 {% if not loop.last %}border-bottom pb-4{% endif %}">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                        {{ review.user.username[0]|upper }}
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0">{{ review.user.username }}</h6>
+                                        <small class="text-muted">{{ review.created_at|datetimeformat }}</small>
+                                    </div>
+                                </div>
+                                <div class="star-rating">
+                                    {% for i in range(5) %}
+                                    <i class="fas fa-star {% if i < review.rating %}text-warning{% else %}text-secondary{% endif %}"></i>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p class="mb-0 text-muted">{{ review.comment or '用户未填写评价内容' }}</p>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox text-muted fa-3x mb-2"></i>
+                            <p class="text-muted mb-0">暂无评价</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card shadow sticky-top" style="top: 20px;">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">
+                            <i class="fas fa-lightbulb text-primary me-2"></i>温馨提示
+                        </h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-3">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>请提前1-3天预约，确保有合适的寄养位置</small>
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>请携带宠物的疫苗证明和日常用品</small>
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>入住前请确保宠物健康状况良好</small>
+                            </li>
+                            <li class="mb-3">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>可提前联系寄养点位了解详细情况</small>
+                            </li>
+                        </ul>
+                        
+                        <hr>
+                        
+                        <h5 class="card-title mb-3">
+                            <i class="fas fa-phone text-primary me-2"></i>联系方式
+                        </h5>
+                        <p class="text-muted mb-1">
+                            <i class="fas fa-phone me-2"></i>400-888-8888
+                        </p>
+                        <p class="text-muted mb-0">
+                            <i class="fas fa-envelope me-2"></i>service@petboarding.com
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
