@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}发表评价 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('bookings') }}">我的预约</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('booking_detail', booking_id=booking.id) }}">预约 #{{ booking.id }}</a></li>
+                <li class="breadcrumb-item active">发表评价</li>
+            </ol>
+        </nav>
+        
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-body p-5">
+                        <h3 class="card-title mb-4">
+                            <i class="fas fa-star text-primary me-2"></i>发表服务评价
+                        </h3>
+                        
+                        <div class="bg-light p-4 rounded mb-4">
+                            <h6 class="mb-2">预约信息</h6>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">寄养点位</small>
+                                    <p class="fw-bold mb-0">{{ booking.location.name }}</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">宠物</small>
+                                    <p class="fw-bold mb-0">{{ booking.pet.name }}</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">寄养时间</small>
+                                    <p class="fw-bold mb-0">{{ booking.check_in|datetimeformat('%Y-%m-%d') }} 至 {{ booking.check_out|datetimeformat('%Y-%m-%d') }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <form method="POST">
+                            <div class="mb-4">
+                                <label class="form-label">服务评分 <span class="text-danger">*</span></label>
+                                <div class="d-flex gap-2">
+                                    {% for i in range(1, 6) %}
+                                    <div class="form-check">
+                                        <input class="form-check-input visually-hidden" type="radio" name="rating" id="rating{{ i }}" value="{{ i }}" {% if i == 5 %}checked{% endif %}>
+                                        <label class="form-check-label" for="rating{{ i }}" style="cursor: pointer;">
+                                            <i class="fas fa-star fa-3x star-rating" data-value="{{ i }}" style="color: #ffc107;"></i>
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="form-text mt-2">点击星星进行评分（1-5星）</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">评价内容</label>
+                                <textarea class="form-control" name="comment" rows="5" placeholder="请分享您的寄养体验，帮助其他用户做出更好的选择..."></textarea>
+                                <div class="form-text">您的评价将对其他用户有很大帮助，请尽量详细描述您的体验。</div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('booking_detail', booking_id=booking.id) }}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>取消
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane me-2"></i>提交评价
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const stars = document.querySelectorAll('.star-rating');
+const radioInputs = document.querySelectorAll('input[name="rating"]');
+
+stars.forEach((star, index) => {
+    star.addEventListener('click', function() {
+        const value = parseInt(this.dataset.value);
+        
+        stars.forEach((s, i) => {
+            if (i < value) {
+                s.style.color = '#ffc107';
+            } else {
+                s.style.color = '#ddd';
+            }
+        });
+        
+        radioInputs.forEach(input => {
+            if (parseInt(input.value) === value) {
+                input.checked = true;
+            }
+        });
+    });
+    
+    star.addEventListener('mouseenter', function() {
+        const value = parseInt(this.dataset.value);
+        stars.forEach((s, i) => {
+            if (i < value) {
+                s.style.color = '#ffc107';
+            } else {
+                s.style.color = '#ddd';
+            }
+        });
+    });
+});
+
+document.querySelector('.mb-4').addEventListener('mouseleave', function() {
+    const selectedValue = parseInt(document.querySelector('input[name="rating"]:checked').value);
+    stars.forEach((s, i) => {
+        if (i < selectedValue) {
+            s.style.color = '#ffc107';
+        } else {
+            s.style.color = '#ddd';
+        }
+    });
+});
+</script>
+{% endblock %}

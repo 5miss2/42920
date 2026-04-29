@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}首页 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 mb-4">让爱宠安心寄养</h1>
+        <p class="lead mb-5">专业的宠物寄养服务，24小时专人照顾，让您出行无忧</p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('locations') }}" class="btn btn-light btn-lg">
+                <i class="fas fa-search me-2"></i>查找寄养点位
+            </a>
+            {% if not current_user.is_authenticated %}
+            <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg">
+                <i class="fas fa-user-plus me-2"></i>立即注册
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-md-3 mb-4">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-primary text-white rounded-circle p-4 mb-3" style="width: 80px; height: 80px;">
+                        <i class="fas fa-home fa-2x"></i>
+                    </div>
+                    <h5>温馨环境</h5>
+                    <p class="text-muted">为宠物提供舒适的寄养环境</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-success text-white rounded-circle p-4 mb-3" style="width: 80px; height: 80px;">
+                        <i class="fas fa-user-md fa-2x"></i>
+                    </div>
+                    <h5>专业照顾</h5>
+                    <p class="text-muted">24小时专人看护，专业护理</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-warning text-white rounded-circle p-4 mb-3" style="width: 80px; height: 80px;">
+                        <i class="fas fa-calendar-check fa-2x"></i>
+                    </div>
+                    <h5>在线预约</h5>
+                    <p class="text-muted">便捷的在线预约系统</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <div class="d-flex flex-column align-items-center">
+                    <div class="bg-info text-white rounded-circle p-4 mb-3" style="width: 80px; height: 80px;">
+                        <i class="fas fa-shield-alt fa-2x"></i>
+                    </div>
+                    <h5>安全保障</h5>
+                    <p class="text-muted">全程监控，安全可靠</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">热门寄养点位</h2>
+        <div class="row">
+            {% for location in locations %}
+            <div class="col-md-4 mb-4">
+                <div class="card card-hover h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-map-marker-alt text-primary me-2"></i>{{ location.name }}
+                        </h5>
+                        <p class="card-text text-muted small">
+                            <i class="fas fa-location-arrow me-1"></i>{{ location.address }}
+                        </p>
+                        <p class="card-text">{{ location.description[:100] }}{% if location.description|length > 100 %}...{% endif %}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-primary fw-bold">
+                                <i class="fas fa-yen-sign me-1"></i>{{ location.price_per_day }}/天
+                            </span>
+                            <a href="{{ url_for('location_detail', location_id=location.id) }}" class="btn btn-sm btn-outline-primary">
+                                查看详情
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 text-center">
+                <p class="text-muted">暂无可用寄养点位</p>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+            <a href="{{ url_for('locations') }}" class="btn btn-primary">
+                查看全部点位 <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">使用流程</h2>
+        <div class="row">
+            <div class="col-md-3 text-center mb-4">
+                <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">1</div>
+                <h5>注册登录</h5>
+                <p class="text-muted">创建账户并登录系统</p>
+            </div>
+            <div class="col-md-3 text-center mb-4">
+                <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">2</div>
+                <h5>添加宠物</h5>
+                <p class="text-muted">完善您的宠物信息</p>
+            </div>
+            <div class="col-md-3 text-center mb-4">
+                <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">3</div>
+                <h5>预约寄养</h5>
+                <p class="text-muted">选择点位和档期预约</p>
+            </div>
+            <div class="col-md-3 text-center mb-4">
+                <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">4</div>
+                <h5>入住离店</h5>
+                <p class="text-muted">按时入住，放心离店</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

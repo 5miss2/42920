@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}宠物档案 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col">
+                <h2>
+                    <i class="fas fa-paw text-primary me-2"></i>我的宠物
+                </h2>
+                <p class="text-muted">管理您的宠物档案信息</p>
+            </div>
+            <div class="col-auto">
+                <a href="{{ url_for('add_pet') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>添加宠物
+                </a>
+            </div>
+        </div>
+        
+        <div class="row">
+            {% for pet in pets %}
+            <div class="col-md-4 mb-4">
+                <div class="card card-hover h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-paw text-primary me-2"></i>{{ pet.name }}
+                            </h5>
+                            <span class="badge bg-secondary">{{ pet.species }}</span>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">品种</small>
+                                <div class="fw-bold">{{ pet.breed or '未填写' }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">年龄</small>
+                                <div class="fw-bold">{{ pet.age or '未填写' }} 岁</div>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">体重</small>
+                                <div class="fw-bold">{{ pet.weight or '未填写' }} kg</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">预约次数</small>
+                                <div class="fw-bold">{{ pet.bookings.count() }} 次</div>
+                            </div>
+                        </div>
+                        {% if pet.notes %}
+                        <div class="mb-3">
+                            <small class="text-muted">备注</small>
+                            <p class="small text-muted mb-0">{{ pet.notes[:100] }}{% if pet.notes|length > 100 %}...{% endif %}</p>
+                        </div>
+                        {% endif %}
+                        <div class="d-grid">
+                            <a href="{{ url_for('locations') }}" class="btn btn-outline-primary">
+                                <i class="fas fa-calendar-plus me-2"></i>预约寄养
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-paw text-muted fa-4x mb-3"></i>
+                        <h5 class="text-muted mb-3">暂无宠物档案</h5>
+                        <p class="text-muted mb-4">请先添加您的宠物信息，然后再进行预约</p>
+                        <a href="{{ url_for('add_pet') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>添加宠物
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

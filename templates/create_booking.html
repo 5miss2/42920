@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}预约寄养 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('locations') }}">寄养点位</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('location_detail', location_id=location.id) }}">{{ location.name }}</a></li>
+                <li class="breadcrumb-item active">预约寄养</li>
+            </ol>
+        </nav>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-body p-5">
+                        <h3 class="card-title mb-4">
+                            <i class="fas fa-calendar-plus text-primary me-2"></i>预约寄养
+                        </h3>
+                        
+                        <form method="POST" id="bookingForm">
+                            <div class="mb-4">
+                                <h5 class="mb-3">
+                                    <i class="fas fa-map-marker-alt text-secondary me-2"></i>寄养点位
+                                </h5>
+                                <div class="bg-light p-4 rounded">
+                                    <h6 class="mb-1">{{ location.name }}</h6>
+                                    <p class="text-muted small mb-0">
+                                        <i class="fas fa-location-arrow me-1"></i>{{ location.address }}
+                                    </p>
+                                    <p class="text-primary fw-bold mt-2 mb-0">
+                                        <i class="fas fa-yen-sign me-1"></i>{{ location.price_per_day }} 元/天
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">选择宠物 <span class="text-danger">*</span></label>
+                                <select class="form-select" name="pet_id" required>
+                                    <option value="">请选择要寄养的宠物</option>
+                                    {% for pet in pets %}
+                                    <option value="{{ pet.id }}">
+                                        {{ pet.name }} ({{ pet.species }}{% if pet.breed %} - {{ pet.breed }}{% endif %})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label">入住日期 <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" name="check_in" required id="checkIn">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">离店日期 <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" name="check_out" required id="checkOut">
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">服务类型</label>
+                                <div class="row">
+                                    <div class="col-md-6 mb-2">
+                                        <div class="form-check form-check-inline p-3 border rounded w-100">
+                                            <input class="form-check-input" type="radio" name="service_type" id="standard" value="standard" checked>
+                                            <label class="form-check-label ms-2" for="standard">
+                                                <h6 class="mb-0">标准服务</h6>
+                                                <small class="text-muted">基础寄养服务，包含日常喂食和遛弯</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <div class="form-check form-check-inline p-3 border rounded w-100">
+                                            <input class="form-check-input" type="radio" name="service_type" id="premium" value="premium">
+                                            <label class="form-check-label ms-2" for="premium">
+                                                <h6 class="mb-0">尊享服务 <span class="badge bg-warning text-dark">+50%</span></h6>
+                                                <small class="text-muted">包含美容护理、营养加餐、专人陪护</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">特殊要求</label>
+                                <textarea class="form-control" name="notes" rows="3" placeholder="请输入宠物的特殊需求、喂养习惯等信息..."></textarea>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('location_detail', location_id=location.id) }}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>取消
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-check me-2"></i>确认预约
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card shadow sticky-top" style="top: 20px;">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">
+                            <i class="fas fa-calculator text-primary me-2"></i>费用估算
+                        </h5>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">基础价格</span>
+                                <span id="basePrice">{{ location.price_per_day }} 元/天</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">寄养天数</span>
+                                <span id="days">0 天</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">服务类型</span>
+                                <span id="serviceType">标准服务</span>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">预估总价</span>
+                            <span class="text-primary fw-bold display-6" id="totalPrice">¥0</span>
+                        </div>
+                        <div class="mt-4 p-3 bg-light rounded">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                实际费用以最终结算为准，尊享服务在基础价格基础上增加50%
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const basePrice = {{ location.price_per_day }};
+const checkInInput = document.getElementById('checkIn');
+const checkOutInput = document.getElementById('checkOut');
+const serviceTypeInputs = document.querySelectorAll('input[name="service_type"]');
+
+const today = new Date().toISOString().split('T')[0];
+checkInInput.min = today;
+checkOutInput.min = today;
+
+function calculatePrice() {
+    const checkIn = checkInInput.value;
+    const checkOut = checkOutInput.value;
+    const serviceType = document.querySelector('input[name="service_type"]:checked').value;
+    
+    if (checkIn && checkOut) {
+        const start = new Date(checkIn);
+        const end = new Date(checkOut);
+        const diffTime = end - start;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        if (diffDays > 0) {
+            let dailyPrice = basePrice;
+            if (serviceType === 'premium') {
+                dailyPrice = dailyPrice * 1.5;
+            }
+            
+            const total = diffDays * dailyPrice;
+            document.getElementById('days').textContent = `${diffDays} 天`;
+            document.getElementById('totalPrice').textContent = `¥${total.toFixed(2)}`;
+            document.getElementById('serviceType').textContent = serviceType === 'premium' ? '尊享服务' : '标准服务';
+        } else {
+            document.getElementById('days').textContent = '0 天';
+            document.getElementById('totalPrice').textContent = '¥0';
+        }
+    }
+}
+
+checkInInput.addEventListener('change', function() {
+    checkOutInput.min = this.value;
+    calculatePrice();
+});
+
+checkOutInput.addEventListener('change', calculatePrice);
+serviceTypeInputs.forEach(input => {
+    input.addEventListener('change', calculatePrice);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}我的仪表盘 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col">
+                <h2>
+                    <i class="fas fa-tachometer-alt text-primary me-2"></i>我的仪表盘
+                </h2>
+                <p class="text-muted">欢迎回来，{{ current_user.username }}！</p>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-4 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">我的宠物</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ user_pets }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-paw fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">预约次数</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ user_bookings }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">支付次数</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ user_payments }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-credit-card fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow h-100">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">快速操作</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-3">
+                            <a href="{{ url_for('locations') }}" class="btn btn-primary d-flex align-items-center justify-content-center">
+                                <i class="fas fa-search me-2"></i>查找寄养点位
+                            </a>
+                            <a href="{{ url_for('add_pet') }}" class="btn btn-success d-flex align-items-center justify-content-center">
+                                <i class="fas fa-plus me-2"></i>添加新宠物
+                            </a>
+                            <a href="{{ url_for('bookings') }}" class="btn btn-info text-white d-flex align-items-center justify-content-center">
+                                <i class="fas fa-calendar-alt me-2"></i>查看我的预约
+                            </a>
+                            <a href="{{ url_for('pets') }}" class="btn btn-warning d-flex align-items-center justify-content-center">
+                                <i class="fas fa-paw me-2"></i>管理宠物档案
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow h-100">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-primary">最近预约</h6>
+                        <a href="{{ url_for('bookings') }}" class="btn btn-sm btn-outline-primary">
+                            查看全部
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        {% for booking in recent_bookings %}
+                        <div class="mb-3 pb-3 {% if not loop.last %}border-bottom{% endif %}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ booking.location.name }}</h6>
+                                    <p class="text-muted small mb-1">
+                                        <i class="fas fa-paw me-1"></i>{{ booking.pet.name }}
+                                    </p>
+                                    <p class="text-muted small mb-0">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        {{ booking.check_in|datetimeformat('%Y-%m-%d') }} 至 {{ booking.check_out|datetimeformat('%Y-%m-%d') }}
+                                    </p>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge {{ booking.status|status_badge }} mb-2 d-inline-block">
+                                        {% if booking.status == 'pending' %}待支付
+                                        {% elif booking.status == 'confirmed' %}已确认
+                                        {% elif booking.status == 'checked_in' %}已入住
+                                        {% elif booking.status == 'completed' %}已完成
+                                        {% elif booking.status == 'cancelled' %}已取消
+                                        {% else %}{{ booking.status }}
+                                        {% endif %}
+                                    </span>
+                                    <p class="text-primary fw-bold mb-0">¥{{ booking.total_amount }}</p>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="{{ url_for('booking_detail', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary">
+                                    查看详情
+                                </a>
+                                {% if booking.status == 'pending' %}
+                                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#payModal{{ booking.id }}">
+                                    支付
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if booking.status == 'pending' %}
+                        <div class="modal fade" id="payModal{{ booking.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">支付预约</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form action="{{ url_for('pay_booking', booking_id=booking.id) }}" method="POST">
+                                        <div class="modal-body">
+                                            <div class="text-center mb-4">
+                                                <h3 class="text-primary">¥{{ booking.total_amount }}</h3>
+                                                <p class="text-muted">预约 #{{ booking.id }}</p>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">支付方式</label>
+                                                <select class="form-select" name="payment_method" required>
+                                                    <option value="alipay">支付宝</option>
+                                                    <option value="wechat">微信支付</option>
+                                                    <option value="card">银行卡</option>
+                                                </select>
+                                            </div>
+                                            <div class="alert alert-info">
+                                                <small><i class="fas fa-info-circle me-1"></i>这是演示系统，点击确认支付将直接完成支付流程。</small>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                            <button type="submit" class="btn btn-success">确认支付</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-times text-muted fa-3x mb-2"></i>
+                            <p class="text-muted mb-0">暂无预约记录</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
