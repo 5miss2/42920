@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}我的预约 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col">
+                <h2>
+                    <i class="fas fa-calendar-alt text-primary me-2"></i>我的预约
+                </h2>
+                <p class="text-muted">查看和管理您的寄养预约记录</p>
+            </div>
+            <div class="col-auto">
+                <a href="{{ url_for('locations') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>新预约
+                </a>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-secondary active" onclick="filterBookings('all')">全部</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="filterBookings('pending')">待支付</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="filterBookings('confirmed')">已确认</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="filterBookings('checked_in')">已入住</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="filterBookings('completed')">已完成</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            {% for booking in bookings %}
+            <div class="col-12 mb-4 booking-card" data-status="{{ booking.status }}">
+                <div class="card shadow">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3 mb-md-0">
+                                <h5 class="card-title mb-2">{{ booking.location.name }}</h5>
+                                <p class="text-muted small mb-1">
+                                    <i class="fas fa-paw me-1"></i>{{ booking.pet.name }} ({{ booking.pet.species }})
+                                </p>
+                                <p class="text-muted small mb-0">
+                                    <i class="fas fa-calendar me-1"></i>{{ booking.check_in|datetimeformat('%Y-%m-%d') }} 至 {{ booking.check_out|datetimeformat('%Y-%m-%d') }}
+                                </p>
+                            </div>
+                            <div class="col-md-3 mb-3 mb-md-0">
+                                <div class="mb-2">
+                                    <span class="badge {{ booking.status|status_badge }} status-badge">
+                                        {% if booking.status == 'pending' %}待支付
+                                        {% elif booking.status == 'confirmed' %}已确认
+                                        {% elif booking.status == 'checked_in' %}已入住
+                                        {% elif booking.status == 'completed' %}已完成
+                                        {% elif booking.status == 'cancelled' %}已取消
+                                        {% else %}{{ booking.status }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="text-primary fw-bold">
+                                    <i class="fas fa-yen-sign me-1"></i>{{ booking.total_amount }} 元
+                                </div>
+                                <small class="text-muted">{{ booking.service_type == 'premium' ? '尊享服务' : '标准服务' }}</small>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="d-flex gap-2 flex-wrap justify-content-md-end">
+                                    <a href="{{ url_for('booking_detail', booking_id=booking.id) }}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-info-circle me-1"></i>详情
+                                    </a>
+                                    
+                                    {% if booking.status == 'pending' %}
+                                    <form action="{{ url_for('pay_booking', booking_id=booking.id) }}" method="POST" class="d-inline">
+                                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#payModal{{ booking.id }}">
+                                            <i class="fas fa-credit-card me-1"></i>支付
+                                        </button>
+                                    </form>
+                                    <form action="{{ url_for('cancel_booking', booking_id=booking.id) }}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定要取消该预约吗？')">
+                                            <i class="fas fa-times me-1"></i>取消
+                                        </button>
+                                    </form>
+                                    {% elif booking.status == 'confirmed' %}
+                                    <form action="{{ url_for('cancel_booking', booking_id=booking.id) }}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('确定要取消该预约吗？')">
+                                            <i class="fas fa-times me-1"></i>取消
+                                        </button>
+                                    </form>
+                                    {% elif booking.status == 'completed' and not booking.review %}
+                                    <a href="{{ url_for('add_review', booking_id=booking.id) }}" class="btn btn-warning btn-sm">
+                                        <i class="fas fa-star me-1"></i>评价
+                                    </a>
+                                    {% endif %}
+                                    
+                                    {% if current_user.role == 'admin' %}
+                                        {% if booking.status == 'confirmed' %}
+                                        <a href="{{ url_for('check_in', booking_id=booking.id) }}" class="btn btn-info btn-sm">
+                                            <i class="fas fa-sign-in-alt me-1"></i>入住登记
+                                        </a>
+                                        {% elif booking.status == 'checked_in' %}
+                                        <a href="{{ url_for('check_out', booking_id=booking.id) }}" class="btn btn-success btn-sm">
+                                            <i class="fas fa-sign-out-alt me-1"></i>离店结算
+                                        </a>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if booking.status == 'pending' %}
+                <div class="modal fade" id="payModal{{ booking.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">支付预约</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form action="{{ url_for('pay_booking', booking_id=booking.id) }}" method="POST">
+                                <div class="modal-body">
+                                    <div class="text-center mb-4">
+                                        <h3 class="text-primary">¥{{ booking.total_amount }}</h3>
+                                        <p class="text-muted">预约 #{{ booking.id }}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">支付方式</label>
+                                        <select class="form-select" name="payment_method" required>
+                                            <option value="alipay">支付宝</option>
+                                            <option value="wechat">微信支付</option>
+                                            <option value="card">银行卡</option>
+                                        </select>
+                                    </div>
+                                    <div class="alert alert-info">
+                                        <small><i class="fas fa-info-circle me-1"></i>这是演示系统，点击确认支付将直接完成支付流程。</small>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-check me-1"></i>确认支付
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-calendar-times text-muted fa-4x mb-3"></i>
+                        <h5 class="text-muted mb-3">暂无预约记录</h5>
+                        <p class="text-muted mb-4">您还没有任何寄养预约记录</p>
+                        <a href="{{ url_for('locations') }}" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>查找寄养点位
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterBookings(status) {
+    const cards = document.querySelectorAll('.booking-card');
+    const buttons = document.querySelectorAll('.btn-group button');
+    
+    buttons.forEach(btn => btn.classList.remove('active', 'btn-secondary'));
+    buttons.forEach(btn => btn.classList.add('btn-outline-secondary'));
+    event.target.classList.remove('btn-outline-secondary');
+    event.target.classList.add('active', 'btn-secondary');
+    
+    cards.forEach(card => {
+        if (status === 'all' || card.dataset.status === status) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+</script>
+{% endblock %}

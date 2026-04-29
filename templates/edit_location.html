@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑点位 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin_locations') }}">点位管理</a></li>
+                <li class="breadcrumb-item active">编辑点位</li>
+            </ol>
+        </nav>
+        
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-body p-5">
+                        <h3 class="card-title mb-4">
+                            <i class="fas fa-edit text-primary me-2"></i>编辑寄养点位
+                        </h3>
+                        
+                        <form method="POST">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">点位名称 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="name" required value="{{ location.name }}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">地址 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" name="address" required value="{{ location.address }}">
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">价格（元/天） <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" name="price_per_day" min="0" step="0.01" required value="{{ location.price_per_day }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">最大容量（只） <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" name="capacity" min="1" required value="{{ location.capacity }}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">状态</label>
+                                    <div class="form-check mt-2">
+                                        <input class="form-check-input" type="checkbox" name="available" id="available" {% if location.available %}checked{% endif %}>
+                                        <label class="form-check-label" for="available">启用</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">点位描述</label>
+                                <textarea class="form-control" name="description" rows="5">{{ location.description or '' }}</textarea>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a href="{{ url_for('admin_locations') }}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-2"></i>取消
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-2"></i>保存更改
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

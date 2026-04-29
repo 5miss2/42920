@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}点位管理 - 宠物寄养预约系统{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col">
+                <h2>
+                    <i class="fas fa-map-marker-alt text-primary me-2"></i>点位管理
+                </h2>
+                <p class="text-muted">管理宠物寄养点位信息</p>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addLocationModal">
+                    <i class="fas fa-plus me-2"></i>添加点位
+                </button>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>点位名称</th>
+                                        <th>地址</th>
+                                        <th>价格</th>
+                                        <th>容量</th>
+                                        <th>状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for location in locations %}
+                                    <tr>
+                                        <td>{{ location.id }}</td>
+                                        <td>
+                                            <a href="{{ url_for('location_detail', location_id=location.id) }}" class="text-decoration-none">
+                                                {{ location.name }}
+                                            </a>
+                                        </td>
+                                        <td>{{ location.address[:30] }}{% if location.address|length > 30 %}...{% endif %}</td>
+                                        <td class="text-primary fw-bold">¥{{ location.price_per_day }}/天</td>
+                                        <td>{{ location.capacity }} 只</td>
+                                        <td>
+                                            {% if location.available %}
+                                            <span class="badge bg-success">可用</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">禁用</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ location.created_at|datetimeformat }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{{ url_for('location_detail', location_id=location.id) }}" class="btn btn-outline-info" title="查看">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="{{ url_for('edit_location', location_id=location.id) }}" class="btn btn-outline-primary" title="编辑">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                <form action="{{ url_for('delete_location', location_id=location.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除该点位吗？')">
+                                                    <button type="submit" class="btn btn-outline-danger" title="删除">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                            暂无寄养点位
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="addLocationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus text-primary me-2"></i>添加新点位
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">点位名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required placeholder="请输入点位名称">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">地址 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="address" required placeholder="请输入详细地址">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">价格（元/天） <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="price_per_day" min="0" step="0.01" required placeholder="请输入价格">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">最大容量（只） <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="capacity" min="1" required placeholder="请输入容量">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">状态</label>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="available" id="available" checked>
+                                <label class="form-check-label" for="available">启用</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">点位描述</label>
+                        <textarea class="form-control" name="description" rows="4" placeholder="请输入点位描述信息..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>保存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
